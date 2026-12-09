@@ -619,6 +619,9 @@ def build(bazel, arguments):
 
     bazel_command_line.set_split_swiftmodules(arguments.enableParallelSwiftmoduleGeneration)
 
+    if getattr(arguments, 'disableProvisioningProfiles', False):
+        bazel_command_line.set_disable_provisioning_profiles()
+
     bazel_command_line.invoke_build()
 
     if arguments.outputBuildArtifactsPath is not None:
@@ -1003,6 +1006,12 @@ if __name__ == '__main__':
         required=False,
         help='Store IPA and DSYM at the specified path after a successful build.',
         metavar='arguments'
+    )
+    buildParser.add_argument(
+        '--disableProvisioningProfiles',
+        action='store_true',
+        default=False,
+        help='Build without provisioning profiles (ad-hoc signed IPA).',
     )
     buildParser.add_argument(
         '--lock',
