@@ -72,11 +72,29 @@ jobs:
         if: always()
         run: ls -la artifacts 2>/dev/null || true
 
+      - name: Package RekoGram.ipa
+        if: success()
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          work=$(mktemp -d)
+          ditto -x -k artifacts/Telegram.ipa "$work"
+          app=$(ls -d "$work/Payload/"*.app | head -1)
+          echo "app bundle: $app"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName RekoGram" "$app/Info.plist" || true
+          /usr/libexec/PlistBuddy -c "Add :RekoGramHost string ${{ inputs.host }}" "$app/Info.plist" || /usr/libexec/PlistBuddy -c "Set :RekoGramHost ${{ inputs.host }}" "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :RekoGramPort string ${{ inputs.port }}" "$app/Info.plist" || /usr/libexec/PlistBuddy -c "Set :RekoGramPort ${{ inputs.port }}" "$app/Info.plist"
+          rm -rf "$app/PlugIns" "$app/Watch" "$app/Extensions"
+          rm -rf "$work/Payload/"*.appex 2>/dev/null || true
+          (cd "$work" && zip -qry "$OLDPWD/out/RekoGram.ipa" Payload)
+          ls -la out
+          unzip -l out/RekoGram.ipa | head -5
+
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: RekoGram-ipa
-          path: artifacts/*.ipa
+          path: out/RekoGram.ipa
           retention-days: 14
 
       - name: Release
@@ -85,4 +103,4 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: RekoGram build ${{ github.run_number }}
-          files: artifacts/*.ipa
+          files: out/RekoGram.ipa
