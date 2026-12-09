@@ -527,7 +527,7 @@ func initializedNetwork(accountId: AccountRecordId, arguments: NetworkInitializa
             }
             
             let rekogramHost = (Bundle.main.object(forInfoDictionaryKey: "RekoGramHost") as? String) ?? "REKOGRAM_HOST"
-            let rekogramPort = Int32((Bundle.main.object(forInfoDictionaryKey: "RekoGramPort") as? String) ?? "REKOGRAM_PORT") ?? 10443
+            let rekogramPort = UInt16((Bundle.main.object(forInfoDictionaryKey: "RekoGramPort") as? String) ?? "REKOGRAM_PORT") ?? 10443
             let seedAddressList: [Int: [String]]
             
             if testingEnvironment {
