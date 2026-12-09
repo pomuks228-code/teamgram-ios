@@ -45,6 +45,25 @@ jobs:
           sudo mv /tmp/bazel /usr/local/bin/bazel
           bazel --version
 
+      - name: Allow unsigned build
+        run: |
+          python3 - <<'PY'
+          p = 'build-system/bazel-rules/rules_apple/apple/internal/partials/provisioning_profile.bzl'
+          s = open(p).read()
+          old = '''    if not profile_artifact:
+        fail(
+            "\\n".join([
+                "ERROR: In {}:".format(str(rule_label)),
+                "Building for device, but no provisioning_profile attribute was set.",
+            ]),
+        )'''
+          new = '''    if not profile_artifact:
+        return struct(bundle_files = [])'''
+          assert old in s, 'provisioning_profile.bzl layout changed'
+          open(p, 'w').write(s.replace(old, new, 1))
+          print('patched rules_apple for unsigned build')
+          PY
+
       - name: Bake server address
         run: |
           sed -i '' "s/REKOGRAM_HOST/${{ inputs.host }}/g" submodules/TelegramCore/Sources/Network/Network.swift
