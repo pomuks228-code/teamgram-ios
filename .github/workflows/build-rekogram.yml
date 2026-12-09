@@ -1,0 +1,85 @@
+name: Build RekoGram IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        description: "MTProto server host baked into the client"
+        required: true
+        default: "127.0.0.1"
+      port:
+        description: "MTProto server port"
+        required: true
+        default: "10443"
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Toolchain info
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcode-select -p
+
+      - name: Select Xcode 26.2
+        run: |
+          if [ -d /Applications/Xcode_26.2.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.2.app
+          elif [ -d /Applications/Xcode_26.2.0.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.2.0.app
+          fi
+          xcodebuild -version
+
+      - name: Install Bazel
+        run: |
+          curl -sSL -o /tmp/bazel https://github.com/bazelbuild/bazel/releases/download/8.4.2/bazel-8.4.2-darwin-arm64
+          chmod +x /tmp/bazel
+          sudo mv /tmp/bazel /usr/local/bin/bazel
+          bazel --version
+
+      - name: Bake server address
+        run: |
+          sed -i '' "s/REKOGRAM_HOST/${{ inputs.host }}/g" submodules/TelegramCore/Sources/Network/Network.swift
+          sed -i '' "s/REKOGRAM_PORT/${{ inputs.port }}/g" submodules/TelegramCore/Sources/Network/Network.swift
+          grep -n "rekogramHost\|rekogramPort" submodules/TelegramCore/Sources/Network/Network.swift | head
+
+      - name: Build IPA
+        run: |
+          python3 -u build-system/Make/Make.py \
+            --cacheDir="$HOME/telegram-bazel-cache" \
+            --overrideXcodeVersion \
+            --overrideBazelVersion \
+            build \
+            --configurationPath=build-system/rekogram-configuration.json \
+            --xcodeManagedCodesigning \
+            --disableProvisioningProfiles \
+            --buildNumber=100001 \
+            --configuration=release_arm64 \
+            --outputBuildArtifactsPath=artifacts
+
+      - name: Show artifacts
+        if: always()
+        run: ls -la artifacts 2>/dev/null || true
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: RekoGram-ipa
+          path: artifacts/*.ipa
+          retention-days: 14
+
+      - name: Release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: RekoGram build ${{ github.run_number }}
+          files: artifacts/*.ipa
