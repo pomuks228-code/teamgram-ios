@@ -4207,8 +4207,8 @@ private func languageSearchableItems(context: AccountContext, localizations: [Lo
 }
 
 private func helpSearchableItems(context: AccountContext) -> [SettingsSearchableItem] {
-    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-    let strings = presentationData.strings
+    // RekoGram: the private server has no Support/FAQ/Features peers, so hide them.
+    return []
     
     var items: [SettingsSearchableItem] = []
     

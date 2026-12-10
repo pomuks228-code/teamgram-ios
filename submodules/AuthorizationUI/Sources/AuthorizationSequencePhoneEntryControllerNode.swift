@@ -202,7 +202,8 @@ private final class PhoneAndCountryNode: ASDisplayNode {
             }
         }
         
-        self.phoneInputNode.number = "+1"
+        // RekoGram: private server only accepts +7 numbers, prefill the prefix.
+        self.phoneInputNode.number = "+777"
         self.phoneInputNode.returnAction = { [weak self] in
             self?.checkPhone?()
         }
